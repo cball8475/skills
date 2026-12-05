@@ -1,7 +1,7 @@
 ---
 name: avoid-ai-writing
 description: Audit and rewrite content to remove AI writing patterns ("AI-isms") and to match a requested voice. Use this skill when asked to "remove AI-isms," "clean up AI writing," "edit writing for AI patterns," "audit writing for AI tells," or "make this sound less like AI" — and equally for voice requests that never mention AI, like "rewrite this in a blunt voice for LinkedIn" or "match my voice, here's a sample of my writing." Supports a detect-only mode, an edit-in-place mode for files, a voice profile (casual / professional / technical / warm / blunt), a context (linkedin / blog / technical-blog / investor-email / docs / casual), and an iterate-to-convergence pass.
-version: 3.20.0
+version: 3.21.0
 license: MIT
 compatibility: Any AI coding assistant that supports agentskills.io SKILL.md format (Claude Code, Cursor, VS Code Copilot, Hermes Agent, OpenHands, etc.) or OpenClaw. No external tools or APIs required.
 metadata:
@@ -95,7 +95,7 @@ Two related sections cover narrower slices of the same move: *Transition phrases
 
 **Not every hit is a frame.** The same shape that produces "Read that again." also produces "Read the cause list again in order, though," which sends the reader back to a specific list to compare it against a second one. The first announces importance; the second gives an instruction with a payload. A text scan cannot tell them apart, so treat every hit as a **candidate** and decide it by hand. Keep the ones doing work, cut the rest, and write the decision down — a rejection that is never recorded gets rewritten next draft.
 
-**Machine-readable shapes.** Tooling reads the block below; it is the single home for these patterns, the same way the tables above are the single home for the banned words. Each line is `name :: regex :: example`, the regex is matched case-insensitively, and every example but one is a verbatim clause rejected in a real draft. Add a shape here whenever a frame is rejected in review and the existing patterns miss it — `section-announcer`, `narrate-the-reaction` and `verdict-lands` were added on 2026-09-07 for exactly that reason, after a draft that already passed the earlier shapes came back with "Now the hazard," "Then the ignition source, and this one is almost unfair," and "The finding lands on the shift that didn't sweep." Four more followed on 2026-09-26, after a draft that passed at exit 0 came back from review with "Joaquin was moving. The picture wasn't." and "A list isn't just uncomfortable on a ship like this" marked as AI: `elliptical-reversal`, `not-just` and `not-x-its-y` for those rhythms, and `vague-reversal` plus `remember` in two verb lists, rejected in an earlier review and never added. A proposed `x-is-what-y` shape was tested and left out: across three published issues and both voice baselines it fired thirteen times, mostly on plain definitions ("coke is what a blast furnace runs on"), which is a scan people learn to wave through.
+**Machine-readable shapes.** Tooling reads the block below; it is the single home for these patterns, the same way the tables above are the single home for the banned words. Each line is `name :: regex :: example`, the regex is matched case-insensitively, and every example but one is a verbatim clause rejected in a real draft. Add a shape here whenever a frame is rejected in review and the existing patterns miss it — `section-announcer`, `narrate-the-reaction` and `verdict-lands` were added on 2026-09-07 for exactly that reason, after a draft that already passed the earlier shapes came back with "Now the hazard," "Then the ignition source, and this one is almost unfair," and "The finding lands on the shift that didn't sweep." Four more followed on 2026-09-26, after a draft that passed at exit 0 came back from review with "Joaquin was moving. The picture wasn't." and "A list isn't just uncomfortable on a ship like this" marked as AI: `elliptical-reversal`, `not-just` and `not-x-its-y` for those rhythms, and `vague-reversal` plus `remember` in two verb lists, rejected in an earlier review and never added. `fragment-hook` followed on 2026-12-05: the *Infomercial engagement hooks* section has named "The catch?" / "The kicker?" / "The result?" since it was adopted, but only as a prose rule, so nothing scanned for it. Its example is that section's own, not a rejected draft clause; it fires zero times across both teardown voice baselines. A proposed `x-is-what-y` shape was tested and left out: across three published issues and both voice baselines it fired thirteen times, mostly on plain definitions ("coke is what a blast furnace runs on"), which is a scan people learn to wave through.
 
 
 ```steering-frames
@@ -116,6 +116,7 @@ announce-importance :: \b(this is the (key|crucial|important)|what matters here 
 vague-reversal      :: (?:^|(?<=[.!?]\s))(?:something|someone|somebody|somewhere|no one|nobody) else\b :: The ad hoc procedure let the gas out. Something else decided who it would kill.
 elliptical-reversal :: (?:^|(?<=[.!?]\s))(?:[\w'’-]+\s+){0,4}[\w'’-]*(?:n['’]t|\bnot)\.(?=\s|$) :: Joaquin was moving. The picture wasn't.
 not-just            :: \b(?:is|was|are|were)(?:n['’]t| not) (?:just|only|merely|simply)\b|\bnot just\b[^.!?\n]{0,60}\bbut\b :: A list isn't just uncomfortable on a ship like this.
+fragment-hook       :: (?:^|(?<=[.!?]\s))(?:and |but |so )?(?:the (?:\w+ ){0,2}\w+\?|plot twist:|real talk:)(?=\s|$) :: The catch? It only works on weekends.
 not-x-its-y         :: \b(?:is|was)(?:n['’]t| not) (?:a|an|the) [^.,;:!?\n]{1,40}(?:[,;]\s*|[.!?]\s+)(?:it|that|this)(?:['’]s| is| was)\b :: If the answer is it depends who is on shift, the safeguard is not a safeguard. It's a habit.
 ```
 
@@ -192,6 +193,11 @@ Words are organized into three tiers based on how reliably they signal AI-genera
 | symphony (metaphor) | (describe the actual coordination or combination) |
 | embrace (metaphor) | adopt, accept, use, switch to |
 | load-bearing *(metaphor)* | essential, critical, necessary — or say what breaks if you remove it |
+| represent / symbolize / symbolise / reflect *(meaning-telling, "this represents a shift", "reflects decades of"; literal "the trace represents pressure" is fine)* | is, shows (or say what actually changed) |
+| quiet / quietly *(mood adverb, "quietly disappear", "quietly waived"; literal noise level is fine)* | cut, or name the concrete contrast |
+| the ones who / those who *(a vague group, "the ones who get it"; a literal, named group is fine)* | name the group |
+
+**Added 2026-12-05 from a 25-point AI-tell checklist circulating on LinkedIn (Katharine Gordon, "25 Signs It Was Written by AI").** The three rows above are the vocabulary items it raised that this table did not already carry (`showcasing`, `underscores`, `serves as`, `testament to` and `utilize` were already here). All three have an honest literal sense, so tooling reports them for review instead of failing. `quietly` moved up from Tier 2: published human-approved teardowns use it ("the operators quietly disappear from the story"), which is exactly the mood-adverb habit the checklist names, so every use now gets a hand decision rather than only a cluster.
 
 **Hyphen required:** unhyphenated "load bearing" is ordinary English ("the load bearing down on the bridge") — only the hyphenated compound is the tell.
 
@@ -301,7 +307,6 @@ These words are legitimate on their own. When two or more show up together, the 
 | nascent | new, early-stage, emerging |
 | quintessential | typical, classic, defining |
 | overarching | main, central, broad |
-| quietly | cut, or name the concrete contrast |
 | deeply *(significance collocations only — "deeply integrated," "deeply committed," "deeply rooted"; literal uses like "deeply nested" or "cares deeply" never count toward a cluster)* | cut, or name what specifically runs deep |
 | underpinning / underpinnings | basis, foundation, what supports |
 
@@ -416,6 +421,9 @@ These slot-fill constructions signal that a sentence was generated, not written.
 
 ### Vague attributions
 - "Experts believe," "Studies show," "Research suggests," "Industry leaders agree" — without naming the expert, study, or leader. Either cite a specific source or drop the attribution and state the claim directly.
+- **Invented examples.** A named person, company or quote that exists only to illustrate ("Sarah Chen, a plant manager in Ohio, noticed..."). Models reach for the same few names, which is how readers spot them. Use a real, sourced case, or say plainly that it is a hypothetical and drop the name.
+- **Numbers without a source or a date.** "Downtime costs plants 20% of capacity" with no who and no when. A figure changes, and an undated one cannot be checked. Give the source and the year, or cut the number.
+- **Generic referents.** "The tool," "the platform," "the solution," "the company" where the real name is known. Name it. Repeating a generic noun to avoid a proper noun reads as a template with the blank left in.
 
 ### Filler phrases
 - Strip mechanical padding that adds words without meaning:
@@ -461,6 +469,7 @@ These slot-fill constructions signal that a sentence was generated, not written.
 
 ### False ranges
 - AI creates false breadth by pairing unrelated extremes: "from the Big Bang to dark matter," "from ancient civilizations to modern startups." These sound sweeping but say nothing. List the actual topics or pick the one that matters.
+- Repetition of the frame is its own tell even when each use is honest: three or more "from X to Y" spans, or three or more "whether" constructions, in one piece. Each one is a sentence avoiding a commitment to a single case. Keep the one that does work and make the others specific.
 
 ### Inline-header lists
 - Bullet lists where each item starts with a bold header that repeats itself: "**Performance:** Performance improved by..." Strip the bold header and write the point directly. If the list items need headers, they should probably be paragraphs.
@@ -529,6 +538,7 @@ These slot-fill constructions signal that a sentence was generated, not written.
 
 ### Numbered list inflation
 - "Three key takeaways" / "Five things to know" / "Here are the top seven" — AI defaults to numbered lists because they're structurally safe. Only use numbered lists when the content genuinely has that many discrete, parallel items. If you're padding to hit a number, the list shouldn't exist.
+- The same habit across a piece: every section closing on a list of the same length (five bullets, then five, then five). Real content does not come in matching counts. A fixed franchise format the reader expects, such as a recurring checklist of a set length, is a deliberate exception, not this; document it as one.
 
 ### Reasoning chain artifacts
 - "Let me think step by step," "Breaking this down," "To approach this systematically," "Step 1:," "Here's my thought process," "First, let's consider," "Working through this logically" — these are artifacts of chain-of-thought reasoning leaking into published prose. The reader doesn't need to see the scaffolding. State the conclusion, then the evidence.
@@ -595,6 +605,7 @@ These aren't individual word or phrase problems — they're patterns in how the 
 - **Sentence length uniformity**: If most sentences are 15–25 words, the text sounds robotic. Mix short punchy sentences (3–8 words) with longer flowing ones (20+). Fragments work. Questions break the monotony.
 - **Paragraph length uniformity**: If every paragraph is 3–5 sentences and roughly the same size, vary deliberately. Some paragraphs should be one sentence. Some should be longer.
 - **Vocabulary repetition vs. synonym cycling**: AI either repeats the same word mechanically or cycles through synonyms conspicuously. Human writers repeat when the word is right and vary when it's natural — there's no formula.
+- **Repeated openings**: Consecutive sentences or paragraphs that start with the same clause ("When teams... When leaders... When companies...") read as generated. A run of questions in an interview-style list ("Did they... Did they...") is a deliberate device and fine; a run of the same subordinate clause is not.
 - **Read-aloud test**: If the text sounds like it could be read by a text-to-speech engine without sounding weird, it's probably too uniform. Human writing has rhythm that resists robotic delivery.
 - **Missing first-person perspective**: Where appropriate, the writer should have opinions, preferences, and reactions. AI is relentlessly neutral. If the piece is supposed to have a voice, the absence of "I think," "in my experience," or a stated preference is itself an AI tell.
 - **Over-polishing**: Aggressively editing out every irregularity can push human writing *toward* AI statistical profiles. Natural disfluency, idiosyncratic word choices, and uneven pacing are what keep text out of the "AI-generated" classification. Don't sand away all personality in pursuit of clean prose. This skill should make writing sound more human, not less — if you apply every rule at maximum strictness, you risk creating the very uniformity you're trying to avoid.
